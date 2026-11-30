@@ -214,6 +214,10 @@ export default ({
   }, [status, testRunStatus])
 
   const runTests = useCallback(async () => {
+    // Read the editor now rather than using `files`: that is the autosave's
+    // snapshot, taken every `saveInterval`, so it can lack the latest edits.
+    const currentFiles = getFiles()
+
     dispatch({ status: EditorStatus.CREATING_SUBMISSION })
     // The results panel only knows a run is happening once there is a
     // submission with a queued test run. Say so now, before a client-side run
@@ -234,7 +238,7 @@ export default ({
           trackSlug: track.slug,
           exerciseSlug: exercise.slug,
           config: localTestRunner,
-          files,
+          files: currentFiles,
           signal: controller.signal,
         })
       } catch (e) {
@@ -251,11 +255,11 @@ export default ({
     }
 
     createSubmission(
-      { files, testResults },
+      { files: currentFiles, testResults },
       {
         onSuccess: () => {
           dispatch({ status: EditorStatus.INITIALIZED })
-          setSubmissionFiles(files)
+          setSubmissionFiles(currentFiles)
           setHasLatestIteration(false)
         },
         onError: async (error) => {
@@ -288,7 +292,7 @@ export default ({
         },
       }
     )
-  }, [beginSubmission, createSubmission, dispatch, runsClientSide, files])
+  }, [beginSubmission, createSubmission, dispatch, runsClientSide, getFiles])
 
   const showFeedbackModal = useCallback(() => {
     setFeedbackModalOpen(true)
